@@ -26,7 +26,7 @@ Guests can also change their table in the app: tap the table pill in the header,
 
 ## Food photos
 
-Sample photos (800×800 JPG) are already in `public/images/` so the app works out of the box. Replace any of them with real club photos using these exact names:
+Club photos are in `public/images/` for six items. Three items (Omelette & Sausage, Peach & Passion, Frozen Mint Lemonade) have no photo yet and show a drawn illustration. Add real photos for any item using these exact names:
 
 | Item | File |
 | --- | --- |
