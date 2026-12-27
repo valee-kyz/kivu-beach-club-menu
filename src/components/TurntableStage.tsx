@@ -1,24 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import type { MenuCategory } from '../data/menu'
 import { usePrefersReducedMotion } from '../lib/hooks'
-import { IllustrationLayer, type IllustrationPart } from './TurntableIllustrations'
 
-const BASE_X = 14
-const BASE_Y = -18
-const X_MIN = -24
-const X_MAX = 54
+/** Resting tilt (degrees around X) and the amount the photo swings back on drag. */
+const BASE_X = 10
+const X_MIN = -12
+const X_MAX = 26
+/** Horizontal drag is clamped to this arc so the photo never turns edge-on. */
+const Y_MIN = -38
+const Y_MAX = 38
 const MIN_ZOOM = 0.7
 const MAX_ZOOM = 1.5
 const ZOOM_STEP = 0.15
-/** Degrees per millisecond for the gentle idle spin (≈ 25s per turn). */
-const AUTO_SPIN_SPEED = 0.0145
-
-const LAYERS: Array<{ part: IllustrationPart; z: number }> = [
-  { part: 'back', z: -38 },
-  { part: 'mid', z: 0 },
-  { part: 'front', z: 38 },
-]
+/** Gentle idle sway: degrees of yaw / tilt and milliseconds per cycle. */
+const SWAY_YAW = 6
+const SWAY_TILT = 2.5
+const SWAY_PERIOD = 7200
+/** Max photo shift in px per degree of rotation (the photo is oversized to hide it). */
+const PARALLAX_X = 0.34
+const PARALLAX_Y = 0.4
+/** Extra scale on the photo inside the platter so parallax never shows an edge. */
+const PHOTO_SCALE = 1.18
 
 const SPOKES = Array.from({ length: 12 }, (_, i) => (i * Math.PI) / 6)
 const TICKS = Array.from({ length: 36 }, (_, i) => (i * Math.PI) / 18)
@@ -85,20 +87,48 @@ function FloorGrid() {
   )
 }
 
+function PhotoPlaceholder() {
+  return (
+    <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(120%_120%_at_50%_0%,#35493C_0%,#1C2A22_60%,#101A14_100%)]">
+      <div className="flex flex-col items-center gap-1.5 text-sand/55">
+        <svg
+          viewBox="0 0 24 24"
+          className="h-7 w-7"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M4 8h3l1.5-2h7L17 8h3v11H4V8Z" />
+          <circle cx="12" cy="13" r="3.4" />
+        </svg>
+        <span className="text-[10px] font-semibold tracking-[0.16em] uppercase">
+          Photo coming soon
+        </span>
+      </div>
+    </div>
+  )
+}
+
 export interface TurntableStageProps {
-  itemId: string
-  kind: MenuCategory
+  /** Public path to the item photo, e.g. /images/chapman.jpg. */
+  image: string
   name: string
 }
 
 /**
- * Built-in 360° showcase. Drag with mouse or touch to rotate, use +/− to zoom.
- * Layers live at different Z depths so the art has real parallax.
+ * Built-in photo showcase. The real dish photo sits on a circular platter that
+ * drags within a clamped arc (tilt + yaw), with a subtle parallax shift and a
+ * moving light sheen. Use +/− to zoom and the reset button to return to rest.
  */
-export function TurntableStage({ itemId, kind, name }: TurntableStageProps) {
+export function TurntableStage({ image, name }: TurntableStageProps) {
   const sceneRef = useRef<HTMLDivElement>(null)
-  const stageRef = useRef<HTMLDivElement>(null)
-  const rot = useRef({ x: BASE_X, y: BASE_Y })
+  const photoRef = useRef<HTMLImageElement>(null)
+  const sheenRef = useRef<HTMLDivElement>(null)
+  const rot = useRef({ x: BASE_X, y: 0 })
   const zoomRef = useRef(1)
   const dragRef = useRef<{
     id: number
@@ -112,14 +142,30 @@ export function TurntableStage({ itemId, kind, name }: TurntableStageProps) {
 
   const [dragging, setDragging] = useState(false)
   const [zoomPct, setZoomPct] = useState(100)
+  const [failed, setFailed] = useState(false)
 
   const apply = useCallback(() => {
     const scene = sceneRef.current
     if (!scene) return
-    scene.style.transform = `scale(${zoomRef.current}) rotateX(${rot.current.x}deg) rotateY(${rot.current.y}deg)`
+    const { x, y } = rot.current
+    scene.style.transform = `scale(${zoomRef.current}) rotateX(${x}deg) rotateY(${y}deg)`
+
+    const photo = photoRef.current
+    if (photo) {
+      photo.style.transform = `scale(${PHOTO_SCALE}) translate3d(${(
+        -y * PARALLAX_X
+      ).toFixed(2)}px, ${(x * PARALLAX_Y).toFixed(2)}px, 0)`
+    }
+
+    const sheen = sheenRef.current
+    if (sheen) {
+      sheen.style.background = `radial-gradient(55% 75% at ${(50 + y * 1.1).toFixed(
+        1,
+      )}% ${(34 - (x - BASE_X) * 1.3).toFixed(1)}%, rgba(255,255,255,0.34), rgba(255,255,255,0) 62%)`
+    }
   }, [])
 
-  // Idle auto-spin. Updates the DOM transform directly (no React re-renders).
+  // Gentle idle sway. Updates the DOM transform directly (no React re-renders).
   useEffect(() => {
     apply()
     if (reducedMotion) {
@@ -127,12 +173,11 @@ export function TurntableStage({ itemId, kind, name }: TurntableStageProps) {
       return
     }
     let raf = 0
-    let last = performance.now()
     const tick = (now: number) => {
-      const dt = Math.min(now - last, 64)
-      last = now
       if (autoRef.current && !dragRef.current) {
-        rot.current.y += dt * AUTO_SPIN_SPEED
+        const phase = ((now % SWAY_PERIOD) / SWAY_PERIOD) * Math.PI * 2
+        rot.current.y = Math.sin(phase) * SWAY_YAW
+        rot.current.x = BASE_X + Math.sin(phase * 2 + 0.6) * SWAY_TILT
         apply()
       }
       raf = requestAnimationFrame(tick)
@@ -158,9 +203,13 @@ export function TurntableStage({ itemId, kind, name }: TurntableStageProps) {
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current
     if (!drag || drag.id !== event.pointerId) return
-    rot.current.y = drag.rotY + (event.clientX - drag.startX) * 0.55
+    rot.current.y = clamp(
+      drag.rotY + (event.clientX - drag.startX) * 0.42,
+      Y_MIN,
+      Y_MAX,
+    )
     rot.current.x = clamp(
-      drag.rotX - (event.clientY - drag.startY) * 0.3,
+      drag.rotX - (event.clientY - drag.startY) * 0.24,
       X_MIN,
       X_MAX,
     )
@@ -184,7 +233,7 @@ export function TurntableStage({ itemId, kind, name }: TurntableStageProps) {
   }
 
   const resetView = () => {
-    rot.current = { x: BASE_X, y: BASE_Y }
+    rot.current = { x: BASE_X, y: 0 }
     zoomRef.current = 1
     setZoomPct(100)
     autoRef.current = !reducedMotion
@@ -195,9 +244,10 @@ export function TurntableStage({ itemId, kind, name }: TurntableStageProps) {
     event.stopPropagation()
   }
 
+  const hasPhoto = Boolean(image) && !failed
+
   return (
     <div
-      ref={stageRef}
       role="group"
       aria-label={`360 degree 3D preview of ${name}. Drag to rotate, use the zoom buttons to zoom.`}
       className={`relative isolate h-[300px] w-full touch-none overflow-hidden bg-[radial-gradient(125%_95%_at_50%_0%,#3C5644_0%,#1F2E24_56%,#14211A_100%)] select-none sm:h-[320px] ${
@@ -222,19 +272,19 @@ export function TurntableStage({ itemId, kind, name }: TurntableStageProps) {
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <div
           ref={sceneRef}
-          className="relative h-[250px] w-[250px]"
+          className="relative h-[232px] w-[232px]"
           style={{
             transformStyle: 'preserve-3d',
-            transform: `scale(1) rotateX(${BASE_X}deg) rotateY(${BASE_Y}deg)`,
+            transform: `scale(1) rotateX(${BASE_X}deg) rotateY(0deg)`,
             willChange: 'transform',
           }}
         >
           {/* turntable floor */}
           <div
-            className="absolute left-1/2 top-1/2 h-[340px] w-[340px]"
+            className="absolute left-1/2 top-1/2 h-[330px] w-[330px]"
             style={{
               transform:
-                'translate(-50%, -50%) translateY(108px) rotateX(90deg)',
+                'translate(-50%, -50%) translateY(106px) rotateX(90deg)',
             }}
           >
             <FloorGrid />
@@ -242,32 +292,69 @@ export function TurntableStage({ itemId, kind, name }: TurntableStageProps) {
 
           {/* floating contact shadow */}
           <div
-            className="absolute left-1/2 top-1/2 h-[190px] w-[190px] rounded-full"
+            aria-hidden="true"
+            className="absolute left-1/2 top-1/2 h-[180px] w-[180px] rounded-full"
             style={{
               transform:
-                'translate(-50%, -50%) translateY(72px) rotateX(90deg)',
+                'translate(-50%, -50%) translateY(96px) rotateX(90deg)',
               background:
                 'radial-gradient(closest-side, rgba(4,10,7,0.62), rgba(4,10,7,0.25) 55%, rgba(4,10,7,0))',
             }}
           />
 
-          {/* dish depth layers */}
-          {LAYERS.map((layer) => (
-            <div
-              key={layer.part}
-              className="absolute left-1/2 top-1/2 h-[250px] w-[250px]"
-              style={{
-                transform: `translate(-50%, -50%) translateZ(${layer.z}px)`,
-              }}
-            >
-              <IllustrationLayer
-                id={itemId}
-                kind={kind}
-                part={layer.part}
-                className="h-full w-full overflow-visible drop-shadow-[0_14px_16px_rgba(0,0,0,0.28)]"
+          {/* platter rim behind the photo */}
+          <div
+            aria-hidden="true"
+            className="absolute left-1/2 top-1/2 h-[232px] w-[232px] rounded-full"
+            style={{
+              transform: 'translate(-50%, -50%) translateZ(-18px)',
+              background: 'linear-gradient(160deg, #2E4536 0%, #14211A 100%)',
+              boxShadow: '0 22px 34px -14px rgba(0,0,0,0.65)',
+            }}
+          />
+
+          {/* photo platter */}
+          <div
+            className="absolute left-1/2 top-1/2 h-[232px] w-[232px] overflow-hidden rounded-full border border-white/15 bg-forest-deep shadow-[0_26px_44px_-18px_rgba(0,0,0,0.75)]"
+            style={{
+              transform: 'translate(-50%, -50%)',
+              backfaceVisibility: 'hidden',
+            }}
+          >
+            {hasPhoto ? (
+              <img
+                ref={photoRef}
+                src={image}
+                alt={name}
+                draggable={false}
+                onError={() => setFailed(true)}
+                className="absolute inset-0 h-full w-full object-cover object-center"
+                style={{
+                  transform: `scale(${PHOTO_SCALE})`,
+                  willChange: 'transform',
+                }}
               />
-            </div>
-          ))}
+            ) : (
+              <PhotoPlaceholder />
+            )}
+
+            {/* moving light sheen */}
+            <div
+              ref={sheenRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 mix-blend-soft-light"
+              style={{
+                background:
+                  'radial-gradient(55% 75% at 50% 34%, rgba(255,255,255,0.34), rgba(255,255,255,0) 62%)',
+              }}
+            />
+
+            {/* inner rim shade for depth */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_26px_rgba(0,0,0,0.42)]"
+            />
+          </div>
         </div>
       </div>
 

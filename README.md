@@ -47,7 +47,7 @@ If a photo file is missing, the card shows a drawn gradient illustration instead
 1. Put your model in `public/models/`, for example `public/models/chapman.glb`.
 2. In `src/data/menu.ts`, set the item's `modelUrl` to `/models/chapman.glb`.
 
-When `modelUrl` is empty (the default), the item uses the built-in 360° turntable stage (drag to rotate, zoom buttons, layered SVG art). When `modelUrl` is set, the modal loads Google's `<model-viewer>` with `camera-controls`, `auto-rotate` and `shadow-intensity="1"`. If the model or script fails to load, the stage falls back to the turntable automatically.
+When `modelUrl` is empty (the default), the item uses the built-in 360° turntable stage: the item's real photo sits on a circular platter, drag to tilt and rotate it (with a subtle parallax shift and moving light sheen), use − / + to zoom, and tap reset to return to the resting view. If the photo is missing, the stage shows a neutral dark placeholder. When `modelUrl` is set, the modal loads Google's `<model-viewer>` with `camera-controls`, `auto-rotate` and `shadow-intensity="1"`. If the model or script fails to load, the stage falls back to the turntable automatically.
 
 Items with `has3D: true`: English Breakfast, Yam & Eggs, Atlantic Shrimp Salad, Passion Sunrise, Virgin Colada, CHAPMAN.
 
@@ -79,8 +79,8 @@ src/
     MenuCard.tsx                  card with photo, 3D View badge, price, + Add
     ItemImage.tsx                 photo with drawn fallback
     Item3DModal.tsx               bottom-sheet item modal (options, qty, notes, add)
-    TurntableStage.tsx            built-in 360° drag/zoom 3D stage
-    TurntableIllustrations.tsx    layered SVG food & drink art
+    TurntableStage.tsx            built-in photo turntable stage (drag, zoom, reset)
+    TurntableIllustrations.tsx    drawn SVG art used on cards when a photo is missing
     CartBar.tsx                   sticky bottom cart bar
     CartDrawer.tsx                slide-up cart with VAT breakdown and WhatsApp send
   types/model-viewer.d.ts         JSX typing for <model-viewer>

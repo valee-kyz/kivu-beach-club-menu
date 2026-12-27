@@ -157,7 +157,7 @@ function ModalSheet({
                 <StagePill />
               </div>
             ) : (
-              <TurntableStage itemId={item.id} kind={item.type} name={item.name} />
+              <TurntableStage image={item.image} name={item.name} />
             )}
 
             {/* details */}
