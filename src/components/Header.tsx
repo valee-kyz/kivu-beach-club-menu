@@ -1,6 +1,8 @@
 interface HeaderProps {
   /** Normalised table label, e.g. "Table 12". */
   table: string
+  /** Opens the table picker sheet. */
+  onTableClick: () => void
 }
 
 function SunWaveMark({ className }: { className?: string }) {
@@ -51,7 +53,7 @@ function TableIcon({ className }: { className?: string }) {
   )
 }
 
-export function Header({ table }: HeaderProps) {
+export function Header({ table, onTableClick }: HeaderProps) {
   return (
     <header className="relative overflow-hidden bg-forest text-sand">
       {/* ambient coastal glows */}
@@ -96,10 +98,29 @@ export function Header({ table }: HeaderProps) {
         </p>
 
         <div className="mt-4 flex justify-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-sand/20 bg-sand/10 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-sand shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-sm">
+          <button
+            type="button"
+            onClick={onTableClick}
+            aria-haspopup="dialog"
+            aria-label={`${table} — change table`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-sand/20 bg-sand/10 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-sand shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-sm transition hover:border-terracotta/70 hover:bg-sand/15 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta"
+          >
             <TableIcon className="h-3.5 w-3.5 text-terracotta" />
             {table}
-          </span>
+            <svg
+              viewBox="0 0 24 24"
+              className="h-3 w-3 text-sand/70"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
         </div>
       </div>
 

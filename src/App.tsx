@@ -6,6 +6,7 @@ import { FilterBar } from './components/FilterBar'
 import { Header } from './components/Header'
 import { Item3DModal } from './components/Item3DModal'
 import { MenuCard } from './components/MenuCard'
+import { TablePicker } from './components/TablePicker'
 import {
   MENU_ITEMS,
   MENU_SECTIONS,
@@ -73,7 +74,8 @@ function EmptyResults({
 }
 
 function App() {
-  const [table] = useState(() => resolveTable(window.location.search))
+  const [table, setTable] = useState(() => resolveTable(window.location.search))
+  const [tablePickerOpen, setTablePickerOpen] = useState(false)
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
   const [section, setSection] = useState<SectionFilter>('all')
   const [query, setQuery] = useState('')
@@ -163,6 +165,24 @@ function App() {
   const closeModal = useCallback(() => setActiveItem(null), [])
   const closeCart = useCallback(() => setCartOpen(false), [])
   const openCart = useCallback(() => setCartOpen(true), [])
+  const openTablePicker = useCallback(() => setTablePickerOpen(true), [])
+  const closeTablePicker = useCallback(() => setTablePickerOpen(false), [])
+  const handleSelectTable = useCallback(
+    (tableNumber: number) => {
+      const label = `Table ${tableNumber}`
+      setTable(label)
+      setTablePickerOpen(false)
+      try {
+        const url = new URL(window.location.href)
+        url.searchParams.set('table', String(tableNumber))
+        window.history.replaceState(null, '', url)
+      } catch {
+        // URL update is best-effort; the table still changes in the app.
+      }
+      showToast(`You are ordering for ${label}`)
+    },
+    [showToast],
+  )
   const resetFilters = useCallback(() => {
     setTypeFilter('all')
     setSection('all')
@@ -172,7 +192,7 @@ function App() {
   return (
     <div className="min-h-dvh bg-[#E7DFCF]">
       <div className="relative mx-auto flex min-h-dvh max-w-3xl flex-col bg-sand shadow-[0_0_70px_rgba(31,46,36,0.12)]">
-        <Header table={table} />
+        <Header table={table} onTableClick={openTablePicker} />
 
         <FilterBar
           typeFilter={typeFilter}
@@ -254,6 +274,13 @@ function App() {
         item={activeItem}
         onClose={closeModal}
         onAdd={handleModalAdd}
+      />
+
+      <TablePicker
+        open={tablePickerOpen}
+        table={table}
+        onClose={closeTablePicker}
+        onSelect={handleSelectTable}
       />
 
       <CartDrawer

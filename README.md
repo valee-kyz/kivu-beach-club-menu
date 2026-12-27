@@ -22,6 +22,8 @@ http://localhost:5173/?table=12
 
 If `?table=` is missing, the header shows **Table 12**. `?table=7` becomes `Table 7`; a value that already starts with "Table" is kept as written.
 
+Guests can also change their table in the app: tap the table pill in the header, then pick any table from 1 to 100 (or search by number). The choice updates the header, the order summary, the WhatsApp message, and the `?table=` value in the URL.
+
 ## Food photos
 
 Sample photos (800×800 JPG) are already in `public/images/` so the app works out of the box. Replace any of them with real club photos using these exact names:

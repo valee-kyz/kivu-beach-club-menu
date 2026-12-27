@@ -8,6 +8,8 @@ export const RESTAURANT_WHATSAPP = '2348102653115'
 
 export const VAT_RATE = 0.075
 export const DEFAULT_TABLE = 'Table 12'
+/** Tables guests can pick from: Table 1 … Table 100. */
+export const TABLE_COUNT = 100
 
 export type MenuCategory = 'food' | 'drinks'
 export type MenuSection = 'Breakfast' | 'Salad' | 'Signature Mocktails'
