@@ -33,13 +33,13 @@ function FloorGrid() {
   return (
     <svg viewBox="0 0 360 360" className="h-full w-full" aria-hidden="true" focusable="false">
       <defs>
-        <radialGradient id="kivu-turntable-disc" cx="0.5" cy="0.5" r="0.5">
+        <radialGradient id="aston-turntable-disc" cx="0.5" cy="0.5" r="0.5">
           <stop offset="0" stopColor="#3D6049" stopOpacity="0.6" />
           <stop offset="0.68" stopColor="#2A4334" stopOpacity="0.42" />
           <stop offset="1" stopColor="#1F2E24" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <circle cx="180" cy="180" r="172" fill="url(#kivu-turntable-disc)" />
+      <circle cx="180" cy="180" r="172" fill="url(#aston-turntable-disc)" />
       <g fill="none" stroke="#F6F1E7" strokeOpacity="0.26">
         <circle cx="180" cy="180" r="168" strokeWidth="1.6" />
         <circle cx="180" cy="180" r="126" strokeWidth="1" />

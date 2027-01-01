@@ -259,7 +259,7 @@ function App() {
 
           <footer className="mt-10 text-center text-[11px] leading-relaxed text-muted/80">
             <p className="font-serif text-sm font-semibold tracking-[0.14em] text-forest/70 uppercase">
-              Kivu Beach Club
+              Aston Beach Club
             </p>
             <p className="mt-1">
               Inside Nautica Beach Resort, Lekki • Lagos

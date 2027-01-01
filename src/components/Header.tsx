@@ -90,7 +90,7 @@ export function Header({ table, onTableClick }: HeaderProps) {
         </div>
 
         <h1 className="font-serif text-[25px] leading-none font-bold tracking-[0.17em] text-sand sm:text-[32px]">
-          KIVU BEACH CLUB
+          ASTON BEACH CLUB
         </h1>
 
         <p className="mx-auto mt-3 max-w-md text-[10.5px] leading-relaxed font-medium tracking-[0.16em] text-sand/70 uppercase sm:text-[11.5px]">

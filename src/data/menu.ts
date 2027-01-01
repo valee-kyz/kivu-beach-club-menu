@@ -1,5 +1,5 @@
 /**
- * Kivu Beach Club — menu data.
+ * Aston Beach Club — menu data.
  *
  * Swap RESTAURANT_WHATSAPP to the club's real WhatsApp number (digits only,
  * with country code, no "+" or spaces) to send orders to that number.

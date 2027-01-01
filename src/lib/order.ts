@@ -112,7 +112,7 @@ export function buildWhatsAppUrl(table: string, lines: CartLine[]): string {
   })
 
   const message = [
-    '*KIVU BEACH CLUB — NEW ORDER*',
+    '*ASTON BEACH CLUB — NEW ORDER*',
     `Table: ${table}`,
     rule,
     itemBlocks.join('\n'),

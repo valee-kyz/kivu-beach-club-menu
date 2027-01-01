@@ -54,7 +54,7 @@ export function FilterBar({
             >
               {active ? (
                 <motion.span
-                  layoutId="kivu-type-pill"
+                  layoutId="aston-type-pill"
                   className="absolute inset-0 rounded-full bg-forest shadow-[0_8px_16px_-8px_rgba(31,46,36,0.75)]"
                   transition={{ type: 'spring', stiffness: 520, damping: 38 }}
                 />

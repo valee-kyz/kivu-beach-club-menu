@@ -1,6 +1,6 @@
-# Kivu Beach Club — QR Menu & Ordering
+# Aston Beach Club — QR Menu & Ordering
 
-Mobile-first QR menu and ordering web app for **Kivu Beach Club** (Food & Drinks • Inside Nautica Beach Resort, Lekki).
+Mobile-first QR menu and ordering web app for **Aston Beach Club** (Food & Drinks • Inside Nautica Beach Resort, Lekki).
 
 Built with React 19, TypeScript, Tailwind CSS v4, Framer Motion and Vite.
 
